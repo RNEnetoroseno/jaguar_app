@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Controle Jaguar 2027</title>
-<!-- App Controle Jaguar 2027 - index.html v3 (24/12/2026): abas HT's, Alerta e Destinos (so entrada) -->
+<!-- App Controle Jaguar 2027 - index.html v4 (24/12/2026) - otimizada: abas HT's, Alerta e Destinos (so entrada) -->
 <style>
   :root{
     --bg:#0d110d; --painel:#161d16; --painel2:#1b241b; --linha:#2a382c;
@@ -292,26 +292,24 @@ function carregar() {
       ' na constante API_URL deste arquivo.</div>';
     return;
   }
-  lista.innerHTML = '<div class="estado">Carregando dados da planilha...</div>';
+  // Abertura instantanea: mostra os ultimos dados guardados
+  // no aparelho enquanto a atualizacao vem em segundo plano.
+  var guardado = null;
+  try { guardado = JSON.parse(localStorage.getItem('jaguar_payload')); }
+  catch (ignorar) { guardado = null; }
+  if (guardado && guardado.ok) aplicarDados(guardado);
+  else lista.innerHTML = '<div class="estado">Carregando dados da planilha...</div>';
   var url = API_URL + (PIN_ACESSO ? '?pin=' + encodeURIComponent(PIN_ACESSO) : '');
   fetch(url)
     .then(function (r) { return r.json(); })
     .then(function (json) {
       if (!json.ok) throw new Error(json.erro || 'Erro desconhecido na API.');
-      dados = json.militares || [];
-      dadosAlerta = json.alerta || { pilotos: [], mecanicos: [], dias: [] };
-      if (json.destinos && json.destinos.categorias) {
-        categoriasDestino = json.destinos.categorias;
-      }
-      document.getElementById('rodape').textContent =
-        'Dados da planilha gerados em ' + (json.geradoEm || '-') +
-        '. A planilha é a fonte da verdade.';
-      montarSeletor();
-      renderizar();
-      montarAlerta();
-      montarDestinos();
+      try { localStorage.setItem('jaguar_payload', JSON.stringify(json)); }
+      catch (ignorar) {}
+      aplicarDados(json);
     })
     .catch(function (erro) {
+      if (guardado && guardado.ok) return; // mantem os dados guardados
       lista.innerHTML = '<div class="estado">Não consegui carregar os dados.<br>' +
         escapar(erro.message) +
         '<br><button type="button" onclick="carregar()">Tentar de novo</button></div>';
@@ -507,6 +505,22 @@ function montarAlerta() {
   }
   carregarDiaAlerta();
   renderizarDiasAlerta();
+}
+
+
+function aplicarDados(json) {
+  dados = json.militares || [];
+  dadosAlerta = json.alerta || { pilotos: [], mecanicos: [], dias: [] };
+  if (json.destinos && json.destinos.categorias) {
+    categoriasDestino = json.destinos.categorias;
+  }
+  document.getElementById('rodape').textContent =
+    'Dados da planilha gerados em ' + (json.geradoEm || '-') +
+    '. A planilha é a fonte da verdade.';
+  montarSeletor();
+  renderizar();
+  montarAlerta();
+  montarDestinos();
 }
 
 function carregarDiaAlerta() {
