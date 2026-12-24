@@ -549,7 +549,7 @@ function renderizarDiasAlerta() {
   }).filter(function (d) {
     var p = d.data.split('/');
     return new Date(+p[2], +p[1] - 1, +p[0]) >= hoje;
-  });
+  }).slice(0, 3); // so os 3 proximos dias registrados
   document.getElementById('alerta-dias').innerHTML = dias.length
     ? dias.map(function (d) {
         return '<button type="button" class="dia-linha" data-data="' + d.data + '">' +
