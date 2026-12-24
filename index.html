@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Controle Jaguar 2027 - HT's</title>
-<!-- App Controle Jaguar 2027 - index.html v2 (23/12/2026): abas HT's e Alerta -->
+<title>Controle Jaguar 2027</title>
+<!-- App Controle Jaguar 2027 - index.html v3 (24/12/2026): abas HT's, Alerta e Destinos (so entrada) -->
 <style>
   :root{
     --bg:#0d110d; --painel:#161d16; --painel2:#1b241b; --linha:#2a382c;
@@ -74,7 +74,7 @@
   .abas button.ativa{background:var(--ouro);border-color:var(--ouro);color:#141003}
   .campo{margin-bottom:12px}
   .campo label{display:block;font-size:13px;color:var(--suave);margin-bottom:5px;font-weight:600}
-  .campo input[type="date"]{width:100%;padding:12px;border-radius:10px;min-height:48px;
+  .campo input[type="date"],.campo input[type="text"]{width:100%;padding:12px;border-radius:10px;min-height:48px;
     border:1px solid var(--linha);background:var(--painel);color:var(--texto);font-size:16px}
   .dupla{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   @media(max-width:520px){.dupla{grid-template-columns:1fr}}
@@ -107,18 +107,21 @@
   .modal .acoes button{padding:14px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;min-height:52px}
   .botao-cancelar{background:transparent;border:1px solid var(--linha);color:var(--texto)}
   .botao-confirmar{background:var(--ouro);border:none;color:#141003}
+  .modal .acoes.pilha{grid-template-columns:1fr}
+  .botao-secundario{background:var(--painel2);border:1px solid var(--ouro);color:var(--texto)}
 </style>
 </head>
 <body>
 <div class="app">
   <header>
     <h1>Controle Jaguar 2027</h1>
-    <p>3a EHEG - Controle de HT's</p>
+    <p>3a EHEG</p>
   </header>
 
   <nav class="abas" id="abas">
     <button type="button" data-aba="hts" class="ativa">HT's</button>
     <button type="button" data-aba="alerta">Alerta</button>
+    <button type="button" data-aba="destinos">Destinos</button>
     <span class="breve">Pernoites (em breve)</span>
   </nav>
 
@@ -189,6 +192,38 @@
     </div>
   </section>
 
+  <section id="secao-destinos" hidden>
+    <p class="escala-info">Aba só de lançamento: selecione o militar, o destino
+      e o período. Se já houver lançamento sobreposto, o app avisa e você
+      escolhe alterar o existente ou incluir um novo.</p>
+    <div class="campo">
+      <label for="destino-militar">Militar</label>
+      <select id="destino-militar"></select>
+    </div>
+    <div class="campo">
+      <label for="destino-categoria">Destino</label>
+      <select id="destino-categoria"></select>
+    </div>
+    <div class="campo">
+      <label for="destino-detalhe">Detalhe (opcional; obrigatório se OUTRO)</label>
+      <input type="text" id="destino-detalhe" placeholder="Ex.: ODLA, ECEME, Catrimani">
+    </div>
+    <div class="dupla">
+      <div class="campo">
+        <label for="destino-inicio">Início</label>
+        <input type="date" id="destino-inicio">
+      </div>
+      <div class="campo">
+        <label for="destino-termino">Término</label>
+        <input type="date" id="destino-termino">
+      </div>
+    </div>
+    <button type="button" class="botao-salvar" id="destino-salvar">
+      Verificar e salvar destino
+    </button>
+    <div class="mensagem" id="destino-mensagem"></div>
+  </section>
+
   <footer id="rodape"></footer>
 </div>
 
@@ -196,10 +231,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
     <h2 id="modal-titulo">Confirmar tripulação do alerta</h2>
     <div id="modal-corpo"></div>
-    <div class="acoes">
-      <button type="button" class="botao-cancelar" id="modal-cancelar">Cancelar</button>
-      <button type="button" class="botao-confirmar" id="modal-confirmar">Confirmar e salvar</button>
-    </div>
+    <div class="acoes" id="modal-acoes"></div>
   </div>
 </div>
 
@@ -214,6 +246,8 @@ var PIN_ACESSO = '';
 
 var dados = [];            // militares vindos da API
 var dadosAlerta = { pilotos: [], mecanicos: [], dias: [] };
+var categoriasDestino = ['FÉRIAS', 'DISPENSA', 'MISSÃO', 'ESTÁGIO',
+  'TRÂNSITO', 'NÚPCIAS', 'INSTALAÇÃO', 'SIMULADOR', 'UTEPAS', 'OUTRO'];
 var grupoAtual = 'Todos';
 var filtroStatus = null;   // null = sem filtro de card
 var mostrarTodas = false;  // false = so HTs essenciais
@@ -266,12 +300,16 @@ function carregar() {
       if (!json.ok) throw new Error(json.erro || 'Erro desconhecido na API.');
       dados = json.militares || [];
       dadosAlerta = json.alerta || { pilotos: [], mecanicos: [], dias: [] };
+      if (json.destinos && json.destinos.categorias) {
+        categoriasDestino = json.destinos.categorias;
+      }
       document.getElementById('rodape').textContent =
         'Dados da planilha gerados em ' + (json.geradoEm || '-') +
-        '. A planilha é a fonte da verdade; este app só lê.';
+        '. A planilha é a fonte da verdade.';
       montarSeletor();
       renderizar();
       montarAlerta();
+      montarDestinos();
     })
     .catch(function (erro) {
       lista.innerHTML = '<div class="estado">Não consegui carregar os dados.<br>' +
@@ -417,6 +455,7 @@ document.getElementById('abas').addEventListener('click', function (ev) {
   });
   document.getElementById('secao-hts').hidden = aba !== 'hts';
   document.getElementById('secao-alerta').hidden = aba !== 'alerta';
+  document.getElementById('secao-destinos').hidden = aba !== 'destinos';
 });
 
 function opcoesTripulantes(lista, selecionado) {
@@ -571,49 +610,212 @@ document.getElementById('alerta-salvar').addEventListener('click', function () {
       '<br>Confirme se é isso mesmo antes de salvar.</div>';
   }
   html += '<p class="linha-conf">Isso grava na aba ALERTA da planilha.</p>';
-  document.getElementById('modal-corpo').innerHTML = html;
   pendenteAlerta = nova;
+  abrirModal('Confirmar tripulação do alerta', html, [
+    { rotulo: 'Cancelar', classe: 'botao-cancelar', acao: fecharModal },
+    { rotulo: 'Confirmar e salvar', classe: 'botao-confirmar',
+      acao: confirmarAlerta }
+  ]);
+});
+
+// ==========================================================
+// MODAL generico de confirmacao
+// ==========================================================
+function abrirModal(titulo, corpoHtml, botoes) {
+  document.getElementById('modal-titulo').textContent = titulo;
+  document.getElementById('modal-corpo').innerHTML = corpoHtml;
+  var acoes = document.getElementById('modal-acoes');
+  acoes.className = 'acoes' + (botoes.length > 2 ? ' pilha' : '');
+  acoes.innerHTML = '';
+  botoes.forEach(function (b) {
+    var botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = b.classe;
+    botao.textContent = b.rotulo;
+    botao.addEventListener('click', function () { b.acao(botao); });
+    acoes.appendChild(botao);
+  });
   document.getElementById('modal-fundo').classList.add('aberto');
-});
-
-document.getElementById('modal-cancelar').addEventListener('click', function () {
+}
+function fecharModal() {
   pendenteAlerta = null;
+  pendenteDestino = null;
   document.getElementById('modal-fundo').classList.remove('aberto');
+}
+document.getElementById('modal-fundo').addEventListener('click', function (ev) {
+  if (ev.target === this) fecharModal();
 });
 
-document.getElementById('modal-confirmar').addEventListener('click', function () {
-  if (!pendenteAlerta) return;
-  var botao = this;
-  botao.disabled = true;
-  botao.textContent = 'Salvando...';
-  var corpo = { acao: 'salvarAlerta', pin: PIN_ACESSO,
-    data: pendenteAlerta.data, po: pendenteAlerta.po, pb: pendenteAlerta.pb,
-    mvo: pendenteAlerta.mvo, mvb: pendenteAlerta.mvb };
-  fetch(API_URL, {
+function postar(corpo) {
+  corpo.pin = PIN_ACESSO;
+  return fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(corpo)
-  })
-    .then(function (r) { return r.json(); })
+  }).then(function (r) { return r.json(); })
     .then(function (json) {
-      if (!json.ok) throw new Error(json.erro || 'Erro ao salvar.');
-      document.getElementById('modal-fundo').classList.remove('aberto');
+      if (!json.ok) throw new Error(json.erro || 'Erro na API.');
+      return json.salvo;
+    });
+}
+
+function confirmarAlerta(botao) {
+  if (!pendenteAlerta) return;
+  botao.disabled = true;
+  botao.textContent = 'Salvando...';
+  postar({ acao: 'salvarAlerta', data: pendenteAlerta.data,
+    po: pendenteAlerta.po, pb: pendenteAlerta.pb,
+    mvo: pendenteAlerta.mvo, mvb: pendenteAlerta.mvb })
+    .then(function (salvo) {
+      fecharModal();
       mostrarMensagemAlerta('ok',
-        'Salvo na planilha: ' + json.salvo.data + ' · ' +
-        [json.salvo.po, json.salvo.pb, json.salvo.mvo, json.salvo.mvb]
+        'Salvo na planilha: ' + salvo.data + ' · ' +
+        [salvo.po, salvo.pb, salvo.mvo, salvo.mvb]
           .map(function (t) { return t || '-'; }).join('/') +
-        ' · Escala ' + json.salvo.escala + '.');
-      pendenteAlerta = null;
-      carregar(); // recarrega HTs e dias de alerta
+        ' · Escala ' + salvo.escala + '.');
+      carregar();
     })
     .catch(function (erro) {
+      fecharModal();
       mostrarMensagemAlerta('erro', 'Não consegui salvar: ' + erro.message);
+    });
+}
+
+// ==========================================================
+// ABA DESTINOS (v3): somente entrada. Sem lista: o app nao
+// recebe os lancamentos de ninguem; a verificacao consulta
+// so o militar e o periodo informados.
+// ==========================================================
+var pendenteDestino = null;
+
+function montarDestinos() {
+  var seletor = document.getElementById('destino-militar');
+  var atual = seletor.value;
+  function grupoHtml(rotulo, lista) {
+    if (!lista.length) return '';
+    return '<optgroup label="' + rotulo + '">' + lista.map(function (m) {
+      return '<option value="' + escapar(m.trigrama) + '">' +
+        escapar(m.nome) + ' (' + escapar(m.trigrama) + ')</option>';
+    }).join('') + '</optgroup>';
+  }
+  seletor.innerHTML = '<option value="">— selecione o militar —</option>' +
+    grupoHtml('Pilotos', dadosAlerta.pilotos) +
+    grupoHtml('Mecânicos', dadosAlerta.mecanicos);
+  seletor.value = atual;
+  document.getElementById('destino-categoria').innerHTML =
+    categoriasDestino.map(function (c) {
+      return '<option value="' + escapar(c) + '">' + escapar(c) + '</option>';
+    }).join('');
+}
+
+function mostrarMensagemDestino(tipo, texto) {
+  var caixa = document.getElementById('destino-mensagem');
+  caixa.className = 'mensagem' + (tipo ? ' ' + tipo : '');
+  caixa.textContent = texto;
+}
+
+function textoDestinoLancado(novo) {
+  return novo.categoria === 'OUTRO'
+    ? novo.detalhe.toUpperCase()
+    : novo.categoria + (novo.detalhe ? ' – ' + novo.detalhe : '');
+}
+
+document.getElementById('destino-salvar').addEventListener('click', function () {
+  var novo = {
+    trigrama: document.getElementById('destino-militar').value,
+    categoria: document.getElementById('destino-categoria').value,
+    detalhe: document.getElementById('destino-detalhe').value.trim(),
+    inicio: dataIsoParaBr(document.getElementById('destino-inicio').value),
+    termino: dataIsoParaBr(document.getElementById('destino-termino').value)
+  };
+  if (!novo.trigrama) {
+    mostrarMensagemDestino('erro', 'Selecione o militar.');
+    return;
+  }
+  if (!novo.inicio || !novo.termino) {
+    mostrarMensagemDestino('erro', 'Informe início e término.');
+    return;
+  }
+  if (dataBrParaIso(novo.termino) < dataBrParaIso(novo.inicio)) {
+    mostrarMensagemDestino('erro', 'Término anterior ao início.');
+    return;
+  }
+  if (novo.categoria === 'OUTRO' && !novo.detalhe) {
+    mostrarMensagemDestino('erro', 'Categoria OUTRO exige o detalhe.');
+    return;
+  }
+  mostrarMensagemDestino('', '');
+  var botao = this;
+  botao.disabled = true;
+  botao.textContent = 'Verificando...';
+  postar({ acao: 'verificarDestino', trigrama: novo.trigrama,
+           inicio: novo.inicio, termino: novo.termino })
+    .then(function (resultado) {
+      pendenteDestino = novo;
+      var nome = nomeDe(dadosAlerta.pilotos.concat(dadosAlerta.mecanicos),
+                        novo.trigrama);
+      var resumo = '<p class="linha-conf"><b>Militar:</b> ' + escapar(nome) + '</p>' +
+        '<p class="linha-conf"><b>Destino:</b> ' +
+        escapar(textoDestinoLancado(novo)) + '</p>' +
+        '<p class="linha-conf"><b>Período:</b> ' + novo.inicio +
+        ' a ' + novo.termino + '</p>';
+      var sobrepostos = resultado.sobreposicoes || [];
+      if (!sobrepostos.length) {
+        abrirModal('Confirmar destino',
+          resumo + '<p class="linha-conf">Isso grava na aba Destinos da planilha.</p>',
+          [ { rotulo: 'Cancelar', classe: 'botao-cancelar', acao: fecharModal },
+            { rotulo: 'Confirmar e salvar', classe: 'botao-confirmar',
+              acao: function (b) { salvarDestino(b, 0); } } ]);
+        return;
+      }
+      var aviso = '<div class="aviso"><b>Já existe lançamento sobreposto ' +
+        'para este militar:</b><br>' +
+        sobrepostos.map(function (r) {
+          return escapar(r.destino) + ' · ' + r.inicio + ' a ' + r.termino +
+            (r.situacao ? ' (' + escapar(r.situacao) + ')' : '');
+        }).join('<br>') + '</div>';
+      var botoes = sobrepostos.map(function (r) {
+        return { rotulo: 'Alterar o existente (' + escapar(r.destino) + ')',
+          classe: 'botao-confirmar',
+          acao: function (b) { salvarDestino(b, r.linha); } };
+      });
+      botoes.push({ rotulo: 'Incluir como novo lançamento',
+        classe: 'botao-secundario',
+        acao: function (b) { salvarDestino(b, 0); } });
+      botoes.push({ rotulo: 'Cancelar', classe: 'botao-cancelar',
+        acao: fecharModal });
+      abrirModal('Destino já lançado neste período', resumo + aviso, botoes);
+    })
+    .catch(function (erro) {
+      mostrarMensagemDestino('erro', 'Não consegui verificar: ' + erro.message);
     })
     .finally(function () {
       botao.disabled = false;
-      botao.textContent = 'Confirmar e salvar';
+      botao.textContent = 'Verificar e salvar destino';
     });
 });
+
+function salvarDestino(botao, linhaEdicao) {
+  if (!pendenteDestino) return;
+  botao.disabled = true;
+  botao.textContent = 'Salvando...';
+  var novo = pendenteDestino;
+  postar({ acao: 'salvarDestino', trigrama: novo.trigrama,
+    categoria: novo.categoria, detalhe: novo.detalhe,
+    inicio: novo.inicio, termino: novo.termino, linha: linhaEdicao || 0 })
+    .then(function (salvo) {
+      fecharModal();
+      mostrarMensagemDestino('ok',
+        (salvo.alteracao ? 'Destino alterado' : 'Destino lançado') +
+        ' na planilha: ' + salvo.trigrama + ' · ' + salvo.destino +
+        ' · ' + salvo.inicio + ' a ' + salvo.termino + '.');
+      document.getElementById('destino-detalhe').value = '';
+    })
+    .catch(function (erro) {
+      fecharModal();
+      mostrarMensagemDestino('erro', 'Não consegui salvar: ' + erro.message);
+    });
+}
 
 carregar();
 </script>
