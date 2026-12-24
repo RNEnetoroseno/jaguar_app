@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle Jaguar 2027 - HT's</title>
+<style>
+  :root{
+    --bg:#0d110d; --painel:#161d16; --painel2:#1b241b; --linha:#2a382c;
+    --texto:#e9eee7; --suave:#a3b1a2; --ouro:#d9a93f;
+    --vermelho:#e05a4e; --ambar:#e8a33d; --verde:#6fbf73; --cinza:#8b968c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--texto);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .app{max-width:720px;margin:0 auto;padding:16px 14px 48px}
+  header h1{font-size:24px;margin:4px 0 2px}
+  header p{margin:0;color:var(--suave);font-size:14px}
+  .abas{display:flex;gap:6px;margin:16px 0;flex-wrap:wrap}
+  .abas span{padding:8px 14px;border-radius:999px;border:1px solid var(--linha);
+    font-size:14px;font-weight:600;color:var(--suave)}
+  .abas span.ativa{background:var(--ouro);border-color:var(--ouro);color:#141003}
+  .abas span.breve{opacity:.45}
+  .segmentos{display:flex;gap:6px;margin-bottom:12px}
+  .segmentos button{flex:1;padding:11px 6px;border-radius:10px;cursor:pointer;
+    border:1px solid var(--linha);background:var(--painel);color:var(--suave);
+    font-size:15px;font-weight:600;min-height:44px}
+  .segmentos button.ativo{background:var(--painel2);color:#fff;border-color:var(--ouro)}
+  select,input[type="search"]{width:100%;padding:12px;border-radius:10px;min-height:48px;
+    border:1px solid var(--linha);background:var(--painel);color:var(--texto);font-size:16px}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+  @media(max-width:520px){.cards{grid-template-columns:repeat(2,1fr)}}
+  .card{border:1px solid var(--linha);background:var(--painel);border-radius:12px;
+    padding:12px;cursor:pointer;text-align:left;color:var(--texto);min-height:76px}
+  .card .num{font-size:28px;font-weight:700;line-height:1}
+  .card .rot{font-size:13px;color:var(--suave);margin-top:4px}
+  .card.vencidas .num{color:var(--vermelho)}
+  .card.avencer .num{color:var(--ambar)}
+  .card.emcima .num{color:var(--verde)}
+  .card.ativo{border-color:var(--ouro);background:var(--painel2)}
+  .filtros{display:grid;gap:10px;margin-bottom:16px}
+  .mostrar-nc{display:flex;align-items:center;gap:10px;font-size:15px;
+    padding:10px 2px;cursor:pointer;min-height:44px}
+  .mostrar-nc input{width:22px;height:22px;accent-color:var(--ouro)}
+  .militar{margin:20px 0 8px}
+  .militar h2{font-size:18px;margin:0}
+  .militar h2 .tri{color:var(--ouro);font-family:monospace}
+  .militar p{margin:2px 0 0;color:var(--suave);font-size:13px}
+  .item{display:flex;justify-content:space-between;gap:12px;align-items:center;
+    background:var(--painel);border:1px solid var(--linha);border-left-width:5px;
+    border-radius:12px;padding:12px 14px;margin-bottom:8px}
+  .item .nome{font-weight:700;font-size:16px}
+  .item .detalhe{color:var(--suave);font-size:13px;margin-top:2px}
+  .item .prazo{text-align:right;flex:none}
+  .item .prazo b{display:block;font-size:15px}
+  .item .prazo span{font-size:12px;color:var(--suave)}
+  .item.VENCIDA{border-left-color:var(--vermelho)} .item.VENCIDA .prazo b{color:var(--vermelho)}
+  .item.A_VENCER{border-left-color:var(--ambar)} .item.A_VENCER .prazo b{color:var(--ambar)}
+  .item.EM_CIMA{border-left-color:var(--verde)} .item.EM_CIMA .prazo b{color:var(--verde)}
+  .item.NC{border-left-color:var(--cinza);opacity:.75} .item.NC .prazo b{color:var(--cinza)}
+  .selo-essencial{display:inline-block;vertical-align:2px;margin-left:6px;padding:1px 7px;
+    border:1px solid var(--ouro);border-radius:999px;color:var(--ouro);
+    font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .item.nao-essencial{opacity:.72}
+  .item.nao-essencial .nome{font-weight:600}
+  .botao-todas{width:100%;padding:12px;border-radius:10px;cursor:pointer;min-height:48px;
+    border:1px solid var(--ouro);background:transparent;color:var(--ouro);
+    font-size:15px;font-weight:700}
+  .botao-todas.ativo{background:var(--ouro);color:#141003}
+  .dica-essenciais{color:var(--suave);font-size:13px;margin:0}
+  .estado{text-align:center;color:var(--suave);padding:40px 16px}
+  .estado button{margin-top:14px;padding:12px 22px;border-radius:10px;border:none;
+    background:var(--ouro);color:#141003;font-weight:700;font-size:15px;cursor:pointer;min-height:48px}
+  footer{color:var(--suave);font-size:12px;text-align:center;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Controle Jaguar 2027</h1>
+    <p>3a EHEG - Controle de HT's</p>
+  </header>
+
+  <nav class="abas">
+    <span class="ativa">HT's</span>
+    <span class="breve">Efetivo (em breve)</span>
+    <span class="breve">Pernoites (em breve)</span>
+  </nav>
+
+  <div class="segmentos" id="segmentos">
+    <button type="button" data-grupo="Todos" class="ativo">Todos</button>
+    <button type="button" data-grupo="Pilotos">Pilotos</button>
+    <button type="button" data-grupo="Mecânicos">Mecânicos</button>
+  </div>
+
+  <select id="seletor-militar" aria-label="Militar"></select>
+
+  <div class="cards" id="cards">
+    <button type="button" class="card vencidas" data-filtro="VENCIDA">
+      <div class="num" id="num-vencidas">-</div><div class="rot">Vencidas</div></button>
+    <button type="button" class="card avencer" data-filtro="A_VENCER">
+      <div class="num" id="num-avencer">-</div><div class="rot">Até 30 dias</div></button>
+    <button type="button" class="card emcima" data-filtro="EM_CIMA">
+      <div class="num" id="num-emcima">-</div><div class="rot">Em cima</div></button>
+    <button type="button" class="card" data-filtro="VALIDAS">
+      <div class="num" id="num-validas">-</div><div class="rot">Todas válidas</div></button>
+  </div>
+
+  <div class="filtros">
+    <input type="search" id="busca" placeholder="Buscar manobra (ex.: IFR, EMG, FLIR)">
+    <label class="mostrar-nc">
+      <input type="checkbox" id="mostrar-nc"> Mostrar manobras N/C (sem data)
+    </label>
+    <button type="button" id="exibir-todas" class="botao-todas" aria-pressed="false">Exibir todas as HT's?</button>
+    <p class="dica-essenciais">Por padrão, só as HTs essenciais: Cartão de Saúde, Bas 1, Bas 2,
+      OVN e ART — para pilotos, também Emg 1, 2, 3 e IFR. Os contadores acima seguem o mesmo recorte.</p>
+  </div>
+
+  <main id="lista"></main>
+  <footer id="rodape"></footer>
+</div>
+
+<script>
+// ==========================================================
+// UNICA EDICAO OBRIGATORIA: cole a URL /exec da implantacao
+// do Apps Script entre as aspas abaixo.
+// ==========================================================
+var API_URL = 'COLE_AQUI_A_URL_DO_APPS_SCRIPT';
+// Se definiu PIN no Code.gs, repita o mesmo valor aqui.
+var PIN_ACESSO = '';
+
+var dados = [];            // militares vindos da API
+var grupoAtual = 'Todos';
+var filtroStatus = null;   // null = sem filtro de card
+var mostrarTodas = false;  // false = só HTs essenciais
+var ORDEM = { VENCIDA: 0, A_VENCER: 1, EM_CIMA: 2, NC: 3 };
+
+// HTs essenciais: para todos, Cartão de Saúde, Bas 1, Bas 2,
+// OVN e ART; para pilotos, também Emg 1, 2, 3 e IFR.
+// A comparação ignora acento, caixa e pontuação do cabeçalho.
+function ehEssencial(item, grupo) {
+  var nome = semAcento(item.nome).toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ' ').trim();
+  if (nome.indexOf('SAUDE') !== -1) return true;
+  if (nome === 'BAS 1' || nome === 'BAS 2' ||
+      nome === 'BASICA 1' || nome === 'BASICA 2' ||
+      nome === 'BASICO 1' || nome === 'BASICO 2') return true;
+  if (nome === 'OVN' || nome.indexOf('OVN ') === 0) return true;
+  if (nome === 'ART' || nome.indexOf('ART ') === 0) return true;
+  if (grupo === 'Pilotos') {
+    if (nome === 'EMG 1' || nome === 'EMG 2' || nome === 'EMG 3') return true;
+    if (nome === 'IFR') return true;
+  }
+  return false;
+}
+
+function escapar(texto) {
+  return String(texto == null ? '' : texto)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function semAcento(texto) {
+  return String(texto || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function carregar() {
+  var lista = document.getElementById('lista');
+  if (API_URL.indexOf('COLE_AQUI') === 0) {
+    lista.innerHTML = '<div class="estado">Falta colar a URL do Apps Script' +
+      ' na constante API_URL deste arquivo.</div>';
+    return;
+  }
+  lista.innerHTML = '<div class="estado">Carregando dados da planilha...</div>';
+  var url = API_URL + (PIN_ACESSO ? '?pin=' + encodeURIComponent(PIN_ACESSO) : '');
+  fetch(url)
+    .then(function (r) { return r.json(); })
+    .then(function (json) {
+      if (!json.ok) throw new Error(json.erro || 'Erro desconhecido na API.');
+      dados = json.militares || [];
+      document.getElementById('rodape').textContent =
+        'Dados da planilha gerados em ' + (json.geradoEm || '-') +
+        '. A planilha é a fonte da verdade; este app só lê.';
+      montarSeletor();
+      renderizar();
+    })
+    .catch(function (erro) {
+      lista.innerHTML = '<div class="estado">Não consegui carregar os dados.<br>' +
+        escapar(erro.message) +
+        '<br><button type="button" onclick="carregar()">Tentar de novo</button></div>';
+    });
+}
+
+function militaresDoGrupo() {
+  return dados.filter(function (m) {
+    return grupoAtual === 'Todos' || m.grupo === grupoAtual;
+  });
+}
+
+function montarSeletor() {
+  var seletor = document.getElementById('seletor-militar');
+  var salvo = '';
+  try { salvo = localStorage.getItem('jaguar_militar') || ''; } catch (e) {}
+  var html = '<option value="">Todos os militares</option>';
+  militaresDoGrupo().forEach(function (m) {
+    html += '<option value="' + escapar(m.trigrama) + '">' +
+      escapar(m.nome) + ' (' + escapar(m.trigrama) + ')</option>';
+  });
+  seletor.innerHTML = html;
+  var existe = militaresDoGrupo().some(function (m) { return m.trigrama === salvo; });
+  seletor.value = existe ? salvo : '';
+}
+
+function textoPrazo(item) {
+  if (item.status === 'NC') return 'N/C';
+  if (item.dias < 0) return 'venceu há ' + Math.abs(item.dias) + 'd';
+  if (item.dias === 0) return 'vence hoje';
+  return 'faltam ' + item.dias + 'd';
+}
+
+function renderizar() {
+  var seletor = document.getElementById('seletor-militar');
+  var busca = semAcento(document.getElementById('busca').value.trim());
+  var mostrarNc = document.getElementById('mostrar-nc').checked;
+  var selecionados = militaresDoGrupo().filter(function (m) {
+    return !seletor.value || m.trigrama === seletor.value;
+  });
+
+  // Contadores dos cards (grupo + militar + recorte de essenciais)
+  var contagem = { VENCIDA: 0, A_VENCER: 0, EM_CIMA: 0, NC: 0 };
+  selecionados.forEach(function (m) {
+    m.manobras.forEach(function (item) {
+      if (mostrarTodas || ehEssencial(item, m.grupo)) contagem[item.status]++;
+    });
+  });
+  document.getElementById('num-vencidas').textContent = contagem.VENCIDA;
+  document.getElementById('num-avencer').textContent = contagem.A_VENCER;
+  document.getElementById('num-emcima').textContent = contagem.EM_CIMA;
+  document.getElementById('num-validas').textContent =
+    contagem.VENCIDA + contagem.A_VENCER + contagem.EM_CIMA;
+  document.querySelectorAll('#cards .card').forEach(function (card) {
+    card.classList.toggle('ativo', card.getAttribute('data-filtro') === filtroStatus);
+  });
+
+  var html = '';
+  selecionados.forEach(function (m) {
+    var itens = m.manobras.filter(function (item) {
+      if (item.status === 'NC' && !mostrarNc && filtroStatus !== 'NC') return false;
+      if (filtroStatus === 'VALIDAS' && item.status === 'NC') return false;
+      if (filtroStatus && filtroStatus !== 'VALIDAS' && item.status !== filtroStatus) return false;
+      if (busca && semAcento(item.nome).indexOf(busca) === -1) return false;
+      // Sem o botão "Exibir todas", só essenciais — exceto na
+      // busca explícita, que encontra qualquer HT pelo nome.
+      if (!mostrarTodas && !busca && !ehEssencial(item, m.grupo)) return false;
+      return true;
+    }).sort(function (a, b) {
+      if (ORDEM[a.status] !== ORDEM[b.status]) return ORDEM[a.status] - ORDEM[b.status];
+      var essA = ehEssencial(a, m.grupo) ? 0 : 1;
+      var essB = ehEssencial(b, m.grupo) ? 0 : 1;
+      if (essA !== essB) return essA - essB;
+      return (a.dias == null ? 99999 : a.dias) - (b.dias == null ? 99999 : b.dias);
+    });
+    if (!itens.length) return;
+    html += '<div class="militar"><h2>' + escapar(m.nome) +
+      ' <span class="tri">' + escapar(m.trigrama) + '</span></h2>' +
+      '<p>' + escapar(m.grupo) + '</p></div>';
+    itens.forEach(function (item) {
+      var essencial = ehEssencial(item, m.grupo);
+      var detalhe = item.validade ? 'Validade: ' + item.validade : 'Sem data lançada';
+      if (item.meses) detalhe += ' - validade padrão: ' + item.meses + ' meses';
+      html += '<div class="item ' + item.status + (essencial ? '' : ' nao-essencial') + '">' +
+        '<div><div class="nome">' + escapar(item.nome) +
+        (essencial ? ' <span class="selo-essencial">Essencial</span>' : '') + '</div>' +
+        '<div class="detalhe">' + escapar(detalhe) + '</div></div>' +
+        '<div class="prazo"><b>' + textoPrazo(item) + '</b>' +
+        '<span>' + item.status.replace('_', ' ') + '</span></div></div>';
+    });
+  });
+  document.getElementById('lista').innerHTML = html ||
+    '<div class="estado">' + (mostrarTodas
+      ? 'Nenhuma manobra neste filtro.'
+      : 'Nenhuma HT essencial neste filtro.<br>Toque em “Exibir todas as HT’s?” para ver as demais.') +
+    '</div>';
+}
+
+document.getElementById('segmentos').addEventListener('click', function (ev) {
+  var botao = ev.target.closest('button');
+  if (!botao) return;
+  grupoAtual = botao.getAttribute('data-grupo');
+  document.querySelectorAll('#segmentos button').forEach(function (b) {
+    b.classList.toggle('ativo', b === botao);
+  });
+  montarSeletor();
+  renderizar();
+});
+document.getElementById('cards').addEventListener('click', function (ev) {
+  var card = ev.target.closest('.card');
+  if (!card) return;
+  var filtro = card.getAttribute('data-filtro');
+  filtroStatus = (filtroStatus === filtro) ? null : filtro; // tocar de novo limpa
+  renderizar();
+});
+document.getElementById('seletor-militar').addEventListener('change', function (ev) {
+  try { localStorage.setItem('jaguar_militar', ev.target.value); } catch (e) {}
+  renderizar();
+});
+document.getElementById('busca').addEventListener('input', renderizar);
+document.getElementById('mostrar-nc').addEventListener('change', renderizar);
+document.getElementById('exibir-todas').addEventListener('click', function (ev) {
+  mostrarTodas = !mostrarTodas;
+  ev.currentTarget.setAttribute('aria-pressed', mostrarTodas ? 'true' : 'false');
+  ev.currentTarget.classList.toggle('ativo', mostrarTodas);
+  ev.currentTarget.textContent = mostrarTodas
+    ? 'Mostrar só as essenciais' : "Exibir todas as HT's?";
+  renderizar();
+});
+
+carregar();
+</script>
+</body>
+</html>
