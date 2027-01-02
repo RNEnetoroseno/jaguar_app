@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#0e1319">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<!-- App Controle Jaguar - index.html v7.9.6 (02/01/2027) - texto sem alerta previsto no Inicio, Alerta valida todas HT essenciais dos mecanicos na data da escala, Pernoites Consultar ano todo padrao com spinner, icone iOS Verde-Oliva Tatico (Opcao 1), spinner na consulta de Disponibilidade, app mais leve (imagens separadas em cache), limpeza completa no sair, Minhas HV offline, escape XSS extra, abertura instantanea com perfil local + indicador Atualizando, alerta HT essenciais na Disponibilidade, tela inicial com Aviso da Esquadrilha, sessao 30 dias, leitura offline -->
+<!-- App Controle Jaguar - index.html v8.0 (02/01/2027) - integracao PDV (Inicio, Escala de voo 5 dias e Edicao do PDV gestao com avisos HT/Destinos), texto sem alerta previsto no Inicio, Alerta valida todas HT essenciais dos mecanicos na data da escala, Pernoites Consultar ano todo padrao com spinner, icone iOS Verde-Oliva Tatico (Opcao 1), spinner na consulta de Disponibilidade, app mais leve (imagens separadas em cache), limpeza completa no sair, Minhas HV offline, escape XSS extra, abertura instantanea com perfil local + indicador Atualizando, alerta HT essenciais na Disponibilidade, tela inicial com Aviso da Esquadrilha, sessao 30 dias, leitura offline -->
 <style>
   :root{
     --bg:#0e1319; --painel:#151d26; --painel2:#1c2733; --linha:#283646;
@@ -116,11 +116,12 @@
     background:var(--ouro);color:#141003;font-weight:700;font-size:15px;cursor:pointer;min-height:48px}
   footer{color:var(--suave);font-size:12px;text-align:center;margin-top:28px}
   .campo{margin-bottom:12px;min-width:0}
-  .campo input[type="date"]{min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+  .campo input[type="date"],.campo input[type="time"]{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;color-scheme:dark}
+  .campo input[type="time"]::-webkit-date-and-time-value{text-align:center}
   .campo label{display:block;font-size:13px;color:var(--suave);margin-bottom:5px;font-weight:600}
-  .campo input[type="date"],.campo input[type="text"]{width:100%;padding:12px;border-radius:10px;min-height:48px;
+  .campo input[type="date"],.campo input[type="time"],.campo input[type="text"]{width:100%;padding:12px;border-radius:10px;min-height:48px;
     border:1px solid var(--linha);background:var(--painel);color:var(--texto);font-size:16px}
-  .dupla{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dupla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   @media(max-width:520px){.dupla{grid-template-columns:1fr}}
   .escala-info{font-size:14px;color:var(--suave);margin:4px 0 14px}
   .escala-info b{color:var(--texto)}
@@ -287,6 +288,77 @@
   .modal-textarea{width:100%;padding:12px;border-radius:10px;background:var(--painel2);color:var(--texto);
     border:1px solid var(--linha);font:inherit;font-size:15px;line-height:1.45;resize:vertical;min-height:110px}
   .modal-dica{margin:8px 0 0;font-size:12px;color:var(--suave)}
+
+  /* PDV (v8.0): Inicio, Previa do PDV e Edicao do PDV */
+  .pdv-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;
+    font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  .pdv-badge.conf{background:rgba(127,185,138,.16);color:var(--verde);border:1px solid rgba(127,185,138,.45)}
+  .pdv-badge.prev{background:rgba(224,164,74,.16);color:var(--ambar);border:1px solid rgba(224,164,74,.45)}
+  .pdv-ini-lista{display:flex;flex-direction:column;gap:8px}
+  .pdv-ini-voo{background:var(--painel2);border:1px solid var(--linha);border-radius:10px;padding:10px 12px}
+  .pdv-ini-voo.eu{border-color:rgba(201,162,77,.7);background:rgba(201,162,77,.09);border-left:3px solid var(--ouro)}
+  .pdv-ini-topo{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pdv-ini-tit{font-size:14px;font-weight:700;color:var(--texto)}
+  .pdv-area-tag{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;
+    padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.06);color:var(--suave);border:1px solid var(--linha);white-space:nowrap}
+  .pdv-ini-voo.eu .pdv-area-tag,.pdv-card.eu .pdv-area-tag{background:rgba(201,162,77,.18);color:var(--ouro);border-color:rgba(201,162,77,.45)}
+  .pdv-ini-meta{margin-top:5px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--suave);line-height:1.45}
+  .pdv-ini-trip{margin-top:4px;font-size:12px;color:var(--suave);line-height:1.4}
+  .pdv-ini-trip b,.pdv-trip b{color:var(--texto);font-family:'JetBrains Mono',monospace;font-weight:600}
+  .pdv-ini-trip .eu-tri,.pdv-trip .eu-tri{color:var(--ouro);font-weight:700}
+  .pdv-sub{font-size:12px;color:var(--suave);margin:0 0 10px}
+  .pdv-dia-bloco{margin-bottom:18px}
+  .pdv-dia-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+  .pdv-dia-tit{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:600;
+    letter-spacing:.04em;color:var(--texto);text-transform:uppercase}
+  .pdv-card{background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:12px 13px;margin-bottom:9px}
+  .pdv-card.eu{border-color:rgba(201,162,77,.75);background:linear-gradient(180deg,rgba(201,162,77,.09),var(--painel))}
+  .pdv-card-topo{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pdv-card-anv{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--ouro)}
+  .pdv-card-missao{font-size:15px;font-weight:700;color:var(--texto);margin:4px 0 8px}
+  .pdv-trip{background:var(--painel2);border:1px solid var(--linha);border-radius:8px;padding:7px 10px;
+    font-size:12px;color:var(--suave);margin-bottom:8px}
+  .pdv-trip span.lbl{color:var(--ouro);font-weight:700;margin-right:3px}
+  .pdv-grade{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--painel2);
+    border:1px solid var(--linha);border-radius:8px;padding:8px}
+  .pdv-grade.r2{grid-template-columns:repeat(3,1fr);margin-top:6px}
+  .pdv-cel span{display:block;font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--suave)}
+  .pdv-cel b{display:block;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--texto);margin-top:2px;word-break:break-word}
+  .pdv-nota-dia{background:var(--painel2);border-left:3px solid var(--linha);border-radius:8px;
+    padding:8px 11px;font-size:12px;color:var(--suave);line-height:1.45;white-space:pre-line}
+  /* Edicao do PDV */
+  .pdved-topo-card{background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:12px;margin-bottom:12px}
+  .pdved-dias-atalho{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .pdved-atalho{background:var(--painel2);border:1px solid var(--linha);color:var(--suave);
+    border-radius:99px;padding:4px 10px;font-size:12px;font-family:'JetBrains Mono',monospace;cursor:pointer}
+  .pdved-atalho.on{border-color:var(--ouro);color:var(--ouro);background:rgba(201,162,77,.12)}
+  .pdved-voo{background:var(--painel);border:1px solid var(--linha);border-left:3px solid var(--ouro);
+    border-radius:12px;padding:12px;margin-bottom:12px}
+  .pdved-voo-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .pdved-voo-tit{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:600;color:var(--ouro);letter-spacing:.04em}
+  .pdved-voo-acoes{display:flex;gap:6px}
+  .pdved-mini-btn{background:var(--painel2);border:1px solid var(--linha);color:var(--suave);
+    border-radius:7px;padding:4px 9px;font-size:12px;cursor:pointer}
+  .pdved-mini-btn.del{color:var(--vermelho);border-color:rgba(224,101,90,.4)}
+  .pdved-mini-btn.on{background:rgba(201,162,77,.18);border-color:var(--ouro);color:var(--ouro);font-weight:700}
+  .pdved-hs-val{color:var(--ouro)!important;font-weight:700;text-align:center;font-family:'JetBrains Mono',monospace}
+  .pdved-voo .dupla{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .pdved-voo .dupla>.campo{min-width:0;overflow:hidden}
+  .pdved-voo input[type="time"]{font-family:'JetBrains Mono',monospace;min-height:44px;height:44px;padding:10px 6px;text-align:center;background:var(--painel2)}
+  .pdved-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .pdved-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .pdved-grid4 .campo,.pdved-grid3 .campo{margin-bottom:8px}
+  .pdved-grid4 input,.pdved-grid3 input{padding:9px 8px;font-size:13px;font-family:'JetBrains Mono',monospace}
+  .pdved-avisos{display:flex;flex-direction:column;gap:5px;margin:4px 0 10px}
+  .pdved-alerta{padding:7px 10px;border-radius:8px;font-size:12px;line-height:1.35}
+  .pdved-alerta.ht{background:rgba(224,101,90,.14);border:1px solid rgba(224,101,90,.4);color:#f3b5ae}
+  .pdved-alerta.dest{background:rgba(224,164,74,.14);border:1px solid rgba(224,164,74,.4);color:#f0cf91}
+  .pdved-hs-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 8px}
+  .pdved-hs-bar span{font-size:11px;color:var(--suave)}
+  .pdved-btn-add{width:100%;padding:11px;border-radius:10px;border:1px dashed var(--ouro);
+    background:rgba(201,162,77,.06);color:var(--ouro);font-weight:700;font-size:14px;cursor:pointer;margin-bottom:12px}
+  .pdved-btn-del-dia{width:100%;padding:11px;border-radius:10px;border:1px solid rgba(224,101,90,.45);
+    background:rgba(224,101,90,.08);color:var(--vermelho);font-weight:600;font-size:13px;cursor:pointer;margin-top:8px}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -351,16 +423,18 @@
     <button type="button" class="fechar" id="fechar-gaveta" aria-label="Fechar menu">✕</button>
     <div class="cab"><img src="brasao-eheg.png" alt="Logo 3ª EHEG"><b>Controle Jaguar</b></div>
     <button type="button" data-aba="inicio" class="ativa"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>Início<span class="seta">›</span></button>
+    <button type="button" data-aba="pdv"><svg viewBox="0 0 24 24"><path d="M2 22h20M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z"/></svg>Escala de voo<span class="seta">›</span></button>
     <button type="button" data-aba="hts"><svg viewBox="0 0 24 24"><path d="M2 4h20M12 4v3M12 7c-4 0-7 1.8-7 4h9l6-2.2c.8-.3 1.7.2 1.7 1.1 0 .7-.5 1.3-1.2 1.4L14 12v2M5 11l-1.6 3.4c-.2.5.1 1 .7 1H9M8 15.4V19M15 15.4V19M4 21h13"/></svg>HT's<span class="seta">›</span></button>
     <button type="button" data-aba="pau"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Minhas HV<span class="seta">›</span></button>
     <button type="button" data-aba="alerta"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16zM10 21a2.2 2.2 0 0 0 4 0"/></svg>Alerta<span class="seta">›</span></button>
     <button type="button" data-aba="destinos"><svg viewBox="0 0 24 24"><path d="M8 4L3 6v14l5-2 8 2 5-2V4l-5 2-8-2zM8 4v14M16 6v14"/></svg>Destinos<span class="seta">›</span></button>
     <div class="sep" id="sep-gestao" hidden>GESTÃO</div>
     <button type="button" data-aba="disp" id="aba-disp" hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Disponibilidade<span class="seta">›</span></button>
+    <button type="button" data-aba="pdv-ed" id="aba-pdv-ed" hidden><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Edição do PDV<span class="seta">›</span></button>
     <button type="button" data-aba="pern" id="aba-pern" hidden><svg viewBox="0 0 24 24"><path d="M3 18v-8M3 14h18v4M3 16h18M6 14v-2a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Pernoites<span class="seta">›</span></button>
     <div class="rodape-menu"><div class="iniciais" id="menu-iniciais">–</div>
       <div><b id="menu-nome">—</b><span>3ª EHEG</span></div></div>
-    <div class="versao">v7.9.6</div>
+    <div class="versao">v8.0</div>
   </nav>
 
   <section id="secao-inicio">
@@ -395,6 +469,18 @@
         <div class="ini-prox" id="ini-alerta-prox" hidden></div>
       </div>
 
+      <div class="ini-card clicavel" id="ini-pdv-card" role="button" tabindex="0">
+        <div class="ini-topo-card">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="ini-rot">Voos Previstos Hoje</span>
+            <span class="pdv-badge prev" id="ini-pdv-status" hidden></span>
+          </div>
+          <span class="ini-seta">›</span>
+        </div>
+        <div id="ini-pdv-corpo"></div>
+        <div class="ini-prox" id="ini-pdv-prox" hidden></div>
+      </div>
+
       <div class="ini-card clicavel" id="ini-hts-card" role="button" tabindex="0" hidden>
         <div class="ini-topo-card">
           <span class="ini-rot">Suas HT's Essenciais</span>
@@ -408,6 +494,15 @@
         <div id="ini-saude-wrap"></div>
       </div>
     </div>
+  </section>
+
+  <section id="secao-pdv" hidden>
+    <p class="pdv-sub">Semana atual · hoje até os próximos 5 dias</p>
+    <div class="segmentos" id="pdv-filtro">
+      <button type="button" data-filtro="todos" class="ativo">Todos os voos</button>
+      <button type="button" data-filtro="meus">Meus voos</button>
+    </div>
+    <div id="pdv-lista"></div>
   </section>
 
   <section id="secao-hts" hidden>
@@ -533,6 +628,37 @@
     <div id="disp-conteudo"></div>
   </section>
 
+  <section id="secao-pdv-ed" hidden>
+    <div class="pdved-topo-card">
+      <div class="dupla">
+        <div class="campo" style="margin-bottom:0">
+          <label for="pdved-data">Data do PDV</label>
+          <input type="date" id="pdved-data">
+        </div>
+        <div class="campo" style="margin-bottom:0">
+          <label>Status do dia</label>
+          <div class="segmentos" id="pdved-status" style="margin:0">
+            <button type="button" data-status="PRÉVIA" class="ativo">Prévia</button>
+            <button type="button" data-status="CONFIRMADO">Confirmado</button>
+          </div>
+        </div>
+      </div>
+      <div class="pdved-dias-atalho" id="pdved-atalhos" hidden></div>
+    </div>
+    <div id="pdved-carregando"></div>
+    <div id="pdved-form">
+      <div id="pdved-voos"></div>
+      <button type="button" class="pdved-btn-add" id="pdved-add">+ Adicionar voo</button>
+      <div class="campo">
+        <label for="pdved-obs-dia">Observações do dia (opcional)</label>
+        <textarea id="pdved-obs-dia" class="modal-textarea" style="min-height:68px" maxlength="400" placeholder="Ex.: 1 - Manutenção de HT EMG 3 / Elev Op dos MV..."></textarea>
+      </div>
+      <button type="button" class="botao-salvar" id="pdved-salvar">Salvar PDV do dia</button>
+      <button type="button" class="pdved-btn-del-dia" id="pdved-excluir" hidden>Excluir todos os voos deste dia</button>
+      <div class="mensagem" id="pdved-mensagem"></div>
+    </div>
+  </section>
+
   <section id="secao-pern" hidden>
     <div class="segmentos" id="pern-sub">
       <button type="button" data-sub="cons" class="ativo">Consultar</button>
@@ -597,6 +723,10 @@ try {
 
 var dados = [];            // militares vindos da API
 var dadosAlerta = { pilotos: [], mecanicos: [], dias: [] };
+var dadosPdv = [];
+var filtroPdv = 'todos';
+var pdvEdEstado = { dataBr: '', status: 'PRÉVIA', voos: [], obsDia: '', existente: false };
+var pdvDestinosCache = {}; // dataBr -> { trigrama: [{destino,inicio,termino}] }
 var dadosAviso = { texto: '', atualizadoEm: '', por: '' };
 var usuarioAtual = null;
 var pauAtual = null;
@@ -899,12 +1029,16 @@ function irParaAba(aba) {
   });
   fecharGaveta();
   document.getElementById('secao-inicio').hidden = aba !== 'inicio';
+  document.getElementById('secao-pdv').hidden = aba !== 'pdv';
   document.getElementById('secao-hts').hidden = aba !== 'hts';
   document.getElementById('secao-pau').hidden = aba !== 'pau';
   document.getElementById('secao-alerta').hidden = aba !== 'alerta';
   document.getElementById('secao-destinos').hidden = aba !== 'destinos';
   document.getElementById('secao-disp').hidden = aba !== 'disp';
+  document.getElementById('secao-pdv-ed').hidden = aba !== 'pdv-ed';
   document.getElementById('secao-pern').hidden = aba !== 'pern';
+  if (aba === 'pdv') renderPreviaPdv();
+  if (aba === 'pdv-ed' && usuarioAtual && usuarioAtual.gestao) abrirPdvEdicao();
 }
 document.getElementById('abas').addEventListener('click', function (ev) {
   var botao = ev.target.closest('button[data-aba]');
@@ -1139,6 +1273,7 @@ function renderInicio(permitirSemUsuario) {
 
   // 3. Suas HT's Essenciais + Cartao de Saude (somente do usuario logado)
   var meuMil = meuMilitarAtual();
+  renderInicioPdv(hojeStr, meuTri);
   var cardHts = document.getElementById('ini-hts-card');
   if (!meuMil) {
     cardHts.hidden = true;
@@ -1252,11 +1387,13 @@ function ligarCardTeclado(el, fn) {
 }
 ligarCardTeclado(document.getElementById('ini-alerta-card'), abrirAlertaDoInicio);
 ligarCardTeclado(document.getElementById('ini-hts-card'), abrirHtsDoInicio);
+ligarCardTeclado(document.getElementById('ini-pdv-card'), function () { irParaAba('pdv'); });
 
 
 function aplicarDados(json) {
   dados = json.militares || [];
   dadosAlerta = json.alerta || { pilotos: [], mecanicos: [], dias: [] };
+  if (Array.isArray(json.pdv)) { dadosPdv = json.pdv; }
   if (json.aviso) {
     dadosAviso = json.aviso;
   }
@@ -1271,6 +1408,7 @@ function aplicarDados(json) {
     document.getElementById('usuario-nome').textContent =
       json.usuario.nome + ' · ' + json.usuario.email;
     document.getElementById('aba-disp').hidden = !json.usuario.gestao;
+    document.getElementById('aba-pdv-ed').hidden = !json.usuario.gestao;
     document.getElementById('sep-gestao').hidden = !json.usuario.gestao;
     document.getElementById('menu-nome').textContent = json.usuario.nome;
     var iniciais = json.usuario.nome.split(' ').filter(Boolean).slice(0, 2)
@@ -1292,6 +1430,7 @@ function aplicarDados(json) {
   montarDestinos();
   if (json.pauDeSebo) montarPau(json.pauDeSebo);
   renderInicio();
+  renderPreviaPdv();
 }
 
 function carregarDiaAlerta() {
@@ -1752,6 +1891,9 @@ function sair(motivo) {
   dadosPernoites = null;
   gestaoMontada = false;
   dadosAviso = { texto: '', atualizadoEm: '', por: '' };
+  dadosPdv = [];
+  pdvDestinosCache = {};
+  pdvEdEstado = { dataBr: '', status: 'PRÉVIA', voos: [], obsDia: '', existente: false };
   try {
     localStorage.removeItem('jaguar_sessao_2027');
     sessionStorage.removeItem('jaguar_token');
@@ -1771,6 +1913,7 @@ function sair(motivo) {
   document.getElementById('menu-nome').textContent = '—';
   document.getElementById('menu-iniciais').textContent = '–';
   document.getElementById('aba-disp').hidden = true;
+  document.getElementById('aba-pdv-ed').hidden = true;
   document.getElementById('aba-pern').hidden = true;
   document.getElementById('sep-gestao').hidden = true;
   document.getElementById('pau-seletor-campo').hidden = true;
@@ -2168,11 +2311,656 @@ document.getElementById('lanc-salvar').addEventListener('click', function () {
        } }]);
 });
 
+
+// ==========================================================
+// PDV (v8.0): Inicio, Previa do PDV (hoje..+5 dias) e Edicao Gestao
+// ==========================================================
+function trigramasDoVooPdv(v) {
+  var lista = [];
+  if (v.p1) lista.push(String(v.p1).trim().toUpperCase());
+  if (v.p2) lista.push(String(v.p2).trim().toUpperCase());
+  if (v.mv) {
+    String(v.mv).split(/[\/,\s]+/).forEach(function (t) {
+      var x = t.trim().toUpperCase();
+      if (x && x !== 'ASD') lista.push(x);
+    });
+  }
+  return lista;
+}
+function estouNoVooPdv(v, meuTri) {
+  if (!meuTri) return false;
+  return trigramasDoVooPdv(v).indexOf(meuTri) !== -1;
+}
+function minhaFuncaoNoVooPdv(v, meuTri) {
+  if (!meuTri) return '';
+  if (String(v.p1 || '').trim().toUpperCase() === meuTri) return '1P';
+  if (String(v.p2 || '').trim().toUpperCase() === meuTri) return '2P';
+  if (trigramasDoVooPdv(v).indexOf(meuTri) !== -1) return 'MV';
+  return '';
+}
+function fmtTripPdvHtml(v, meuTri, comLabelsColoridos) {
+  function pintarTri(t) {
+    var x = String(t || '').trim().toUpperCase();
+    if (!x) return '—';
+    return (meuTri && x === meuTri)
+      ? '<span class="eu-tri">' + escapar(x) + '</span>'
+      : '<b>' + escapar(x) + '</b>';
+  }
+  var mvPartes = String(v.mv || '').trim()
+    ? String(v.mv).split('/').map(function (p) { return pintarTri(p); }).join('/')
+    : '<b>—</b>';
+  var lb = comLabelsColoridos ? function (s) { return '<span class="lbl">' + s + '</span>'; } : function (s) { return s + ' '; };
+  var itens = [];
+  if (v.p1) itens.push(lb('1P') + pintarTri(v.p1));
+  if (v.p2) itens.push(lb('2P') + pintarTri(v.p2));
+  if (v.mv) itens.push(lb('MV') + mvPartes);
+  return itens.length ? itens.join(' · ') : '<span class="mut">Tripulação a definir</span>';
+}
+function diasPdvVisiveis5Dias() {
+  var hoje = new Date();
+  hoje.setHours(12, 0, 0, 0);
+  var minMs = hoje.getTime();
+  var maxMs = minMs + 5 * 86400000;
+  return (dadosPdv || []).filter(function (d) {
+    if (!d || !d.data || !d.voos || !d.voos.length) return false;
+    var dt = parseBr(d.data);
+    if (!dt) return false;
+    var t = dt.getTime();
+    return t >= minMs && t <= maxMs;
+  }).sort(function (a, b) {
+    return parseBr(a.data).getTime() - parseBr(b.data).getTime();
+  });
+}
+function diaSemanaCurtoBr(dataBr) {
+  var dt = parseBr(dataBr);
+  if (!dt) return '';
+  return ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'][dt.getDay()];
+}
+function badgeStatusPdvHtml(status) {
+  var conf = String(status || '').toUpperCase() === 'CONFIRMADO';
+  return '<span class="pdv-badge ' + (conf ? 'conf' : 'prev') + '">' +
+    (conf ? 'CONFIRMADO' : 'PRÉVIA') + '</span>';
+}
+
+function renderInicioPdv(hojeStr, meuTri) {
+  var corpo = document.getElementById('ini-pdv-corpo');
+  var elSt = document.getElementById('ini-pdv-status');
+  var elProx = document.getElementById('ini-pdv-prox');
+  var visiveis = diasPdvVisiveis5Dias();
+  var diaHoje = visiveis.filter(function (d) { return d.data === hojeStr; })[0] || null;
+
+  if (diaHoje && diaHoje.voos && diaHoje.voos.length) {
+    var conf = String(diaHoje.status || '').toUpperCase() === 'CONFIRMADO';
+    elSt.textContent = conf ? 'CONFIRMADO' : 'PRÉVIA';
+    elSt.className = 'pdv-badge ' + (conf ? 'conf' : 'prev');
+    elSt.hidden = false;
+    corpo.innerHTML = '<div class="pdv-ini-lista">' + diaHoje.voos.map(function (v) {
+      var eu = estouNoVooPdv(v, meuTri);
+      var tit = [v.anv, v.missao].filter(Boolean).join(' · ') || 'Voo previsto';
+      var meta = [];
+      if (v.brf) meta.push('BRF ' + escapar(v.brf));
+      if (v.etd) meta.push('ETD ' + escapar(v.etd));
+      if (v.abast) meta.push('ABAST ' + escapar(v.abast));
+      return '<div class="pdv-ini-voo' + (eu ? ' eu' : '') + '">' +
+        '<div class="pdv-ini-topo"><span class="pdv-ini-tit">' + escapar(tit) + '</span>' +
+        (v.area ? '<span class="pdv-area-tag">' + escapar(v.area) + '</span>' : '') + '</div>' +
+        (meta.length ? '<div class="pdv-ini-meta">' + meta.join(' · ') + '</div>' : '') +
+        '<div class="pdv-ini-trip">' + fmtTripPdvHtml(v, meuTri, false) + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  } else {
+    elSt.hidden = true;
+    corpo.innerHTML = '<div class="ini-alerta-vazio">Não há voos previstos no PDV hoje.</div>';
+  }
+
+  // Proximo voo do militar dentro da janela de 5 dias (se nao voa hoje)
+  var meuHoje = diaHoje && diaHoje.voos.some(function (v) { return estouNoVooPdv(v, meuTri); });
+  var prox = null;
+  if (meuTri && !meuHoje) {
+    for (var i = 0; i < visiveis.length && !prox; i++) {
+      if (visiveis[i].data === hojeStr) continue;
+      for (var j = 0; j < visiveis[i].voos.length; j++) {
+        var f = minhaFuncaoNoVooPdv(visiveis[i].voos[j], meuTri);
+        if (f) {
+          prox = { data: visiveis[i].data, anv: visiveis[i].voos[j].anv, funcao: f, etd: visiveis[i].voos[j].etd };
+          break;
+        }
+      }
+    }
+  }
+  if (meuHoje) {
+    elProx.hidden = false;
+    elProx.className = 'ini-prox hoje';
+    elProx.textContent = 'Você está escalado em voo hoje.';
+  } else if (prox) {
+    elProx.hidden = false;
+    elProx.className = 'ini-prox';
+    elProx.textContent = 'Seu próximo voo: ' + prox.data.slice(0, 5) +
+      (prox.anv ? ' · ANV ' + prox.anv : '') +
+      (prox.etd ? ' · ETD ' + prox.etd : '') + ' (' + prox.funcao + ')';
+  } else {
+    elProx.hidden = true;
+  }
+}
+
+function renderPreviaPdv() {
+  var el = document.getElementById('pdv-lista');
+  if (!el) return;
+  var meuTri = meuTrigramaAtual();
+  var hojeStr = fmtBr(new Date());
+  var dias = diasPdvVisiveis5Dias();
+  var blocosHtml = [];
+
+  dias.forEach(function (d) {
+    var voos = d.voos.filter(function (v) {
+      return filtroPdv !== 'meus' || estouNoVooPdv(v, meuTri);
+    });
+    if (!voos.length) return;
+    var ehHoje = d.data === hojeStr;
+    var tituloDia = (ehHoje ? 'HOJE · ' : '') + d.data.slice(0, 5) + ' (' + diaSemanaCurtoBr(d.data) + ')';
+    var htmlDia = '<div class="pdv-dia-bloco"><div class="pdv-dia-cab">' +
+      '<span class="pdv-dia-tit">' + escapar(tituloDia) + '</span>' +
+      badgeStatusPdvHtml(d.status) + '</div>';
+    htmlDia += voos.map(function (v, idx) {
+      var eu = estouNoVooPdv(v, meuTri);
+      var lc = v.lc || String(idx + 1).padStart(2, '0');
+      return '<div class="pdv-card' + (eu ? ' eu' : '') + '">' +
+        '<div class="pdv-card-topo">' +
+          '<span class="pdv-card-anv">Lç ' + escapar(lc) + (v.anv ? ' · ANV ' + escapar(v.anv) : '') + '</span>' +
+          (v.area ? '<span class="pdv-area-tag">' + escapar(v.area) + '</span>' : '') +
+        '</div>' +
+        '<div class="pdv-card-missao">' + escapar(v.missao || 'Missão a definir') + '</div>' +
+        '<div class="pdv-trip">' + fmtTripPdvHtml(v, meuTri, true) + '</div>' +
+        '<div class="pdv-grade">' +
+          '<div class="pdv-cel"><span>BRF</span><b>' + escapar(v.brf || '-') + '</b></div>' +
+          '<div class="pdv-cel"><span>ETD</span><b>' + escapar(v.etd || '-') + '</b></div>' +
+          '<div class="pdv-cel"><span>ETA</span><b>' + escapar(v.eta || '-') + '</b></div>' +
+          '<div class="pdv-cel"><span>HV</span><b>' + escapar(v.hv || '-') + '</b></div>' +
+        '</div>' +
+        '<div class="pdv-grade r2">' +
+          '<div class="pdv-cel"><span>ABAST</span><b>' + escapar(v.abast || '-') + '</b></div>' +
+          '<div class="pdv-cel"><span>ATNM</span><b>' + escapar(v.atnm || '-') + '</b></div>' +
+          '<div class="pdv-cel"><span>OBS</span><b>' + escapar(v.obs || '-') + '</b></div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    if (d.obsDia) {
+      htmlDia += '<div class="pdv-nota-dia"><b>Obs.:</b> ' + escapar(d.obsDia) + '</div>';
+    }
+    htmlDia += '</div>';
+    blocosHtml.push(htmlDia);
+  });
+
+  if (!blocosHtml.length) {
+    el.innerHTML = '<div class="ini-alerta-vazio">' +
+      (filtroPdv === 'meus'
+        ? 'Você não está escalado em voos previstos para os próximos 5 dias.'
+        : 'Não há voos previstos no PDV para os próximos 5 dias.') + '</div>';
+  } else {
+    el.innerHTML = blocosHtml.join('');
+  }
+}
+
+document.getElementById('pdv-filtro').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button[data-filtro]');
+  if (!b) return;
+  filtroPdv = b.getAttribute('data-filtro');
+  document.querySelectorAll('#pdv-filtro button').forEach(function (x) {
+    x.classList.toggle('ativo', x === b);
+  });
+  renderPreviaPdv();
+});
+
+// ---------------- EDICAO DO PDV (GESTAO) ----------------
+function calcularHvAuto(etd, eta) {
+  var m1 = String(etd || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  var m2 = String(eta || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m1 || !m2) return '';
+  var t1 = (+m1[1]) * 60 + (+m1[2]);
+  var t2 = (+m2[1]) * 60 + (+m2[2]);
+  if (t2 <= t1) t2 += 1440; // voo noturno virando meia-noite
+  var diffMin = t2 - t1;
+  if (diffMin <= 0 || diffMin > 720) return '';
+  return (diffMin / 60).toFixed(1).replace('.', ',');
+}
+
+function vooVazioPdv() {
+  return {
+    lc: '', anv: '', p1: '', p2: '', mv: '', missao: '',
+    area: 'SBMN', brf: '', etd: '', eta: '', hv: '', abast: '', atnm: '', obs: '-'
+  };
+}
+
+function avisosCruzadosVooPdv(v, dataBr) {
+  var avisos = [];
+  var dRef = parseBr(dataBr);
+  var tRef = dRef ? dRef.getTime() : 0;
+  var destMapa = pdvDestinosCache[dataBr] || {};
+  var checados = {};
+
+  function checarTri(tri, ehMec) {
+    tri = String(tri || '').trim().toUpperCase();
+    if (!tri || tri === 'ASD' || checados[tri]) return;
+    checados[tri] = true;
+
+    // 1. HT essenciais na data do voo (sem alerta do dia)
+    var mil = dados.filter(function (m) {
+      return String(m.trigrama || '').trim().toUpperCase() === tri;
+    })[0];
+    var htsBaix = [];
+    if (ehMec) {
+      htsBaix = motivosBaixadoMecanico(tri, dataBr);
+    } else {
+      if (situacaoDe(tri, false, dataBr) === 'BAIXADO') {
+        htsBaix.push('Situação BAIXADO');
+      }
+      if (mil && mil.manobras && tRef) {
+        mil.manobras.forEach(function (item) {
+          if (!ehEssencial(mil, item)) return;
+          if (item.status === 'NC' || !item.validade) {
+            htsBaix.push(item.nome + ' (N/C)');
+            return;
+          }
+          var dt = parseBr(item.validade);
+          if (!dt || dt.getTime() < tRef) {
+            htsBaix.push(item.nome + ' (' + item.validade.slice(0, 5) + ')');
+          }
+        });
+      }
+    }
+    if (htsBaix.length) {
+      avisos.push({
+        tipo: 'ht',
+        texto: '⚠ ' + tri + ' baixado em HT essencial na data: ' + htsBaix.join(', ')
+      });
+    }
+
+    // 2. Destinos lancados na data do voo
+    var mots = destMapa[tri];
+    if (mots && mots.length) {
+      var desc = mots.map(function (m) {
+        return m.destino + ' (' + m.inicio.slice(0, 5) + ' a ' + m.termino.slice(0, 5) + ')';
+      }).join('; ');
+      avisos.push({
+        tipo: 'dest',
+        texto: '⚠ ' + tri + ' com destino lançado: ' + desc
+      });
+    }
+  }
+
+  if (v.p1) checarTri(v.p1, false);
+  if (v.p2) checarTri(v.p2, false);
+  if (v.mv) {
+    String(v.mv).split(/[\/,\s]+/).forEach(function (m) {
+      if (m) checarTri(m, true);
+    });
+  }
+  return avisos;
+}
+
+function renderAtalhosPdvEd() {
+  var box = document.getElementById('pdved-atalhos');
+  if (!box) return;
+  var dias = (dadosPdv || []).filter(function (d) { return d.voos && d.voos.length; });
+  if (!dias.length) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = dias.map(function (d) {
+    var on = d.data === pdvEdEstado.dataBr;
+    return '<button type="button" class="pdved-atalho' + (on ? ' on' : '') +
+      '" data-pdv-dia="' + escapar(d.data) + '">' + escapar(d.data.slice(0, 5)) +
+      ' (' + d.voos.length + ')</button>';
+  }).join('');
+}
+
+function atualizarStatusBotoesPdvEd() {
+  document.querySelectorAll('#pdved-status button').forEach(function (b) {
+    b.classList.toggle('ativo', b.getAttribute('data-status') === pdvEdEstado.status);
+  });
+}
+
+function opcoesPilotoPdvEd(selecionado) {
+  var sel = String(selecionado || '').trim().toUpperCase();
+  var html = '<option value="">— vazio —</option>';
+  (dadosAlerta.pilotos || []).forEach(function (p) {
+    html += '<option value="' + escapar(p.trigrama) + '"' +
+      (p.trigrama === sel ? ' selected' : '') + '>' +
+      escapar(p.trigrama + ' — ' + p.nome) + '</option>';
+  });
+  return html;
+}
+
+function horaParaTimeInput(val) {
+  var m = String(val || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return '';
+  var h = +m[1], mi = +m[2];
+  if (h > 23 || mi > 59) return '';
+  return String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
+}
+function campoHoraPdvHtml(field, label, val) {
+  var ehHs = String(val || '').trim().toUpperCase() === 'HS';
+  if (ehHs) {
+    return '<div class="campo"><label>' + label + '</label><input type="text" data-vfield="' + field + '" value="HS" class="pdved-hs-val" readonly></div>';
+  }
+  return '<div class="campo"><label>' + label + '</label><input type="time" data-vfield="' + field + '" value="' + escapar(horaParaTimeInput(val)) + '"></div>';
+}
+
+function renderVoosPdvEd() {
+  var cont = document.getElementById('pdved-voos');
+  if (!cont) return;
+  var mecs = (dadosAlerta.mecanicos || []).map(function (m) { return m.trigrama; });
+  if (mecs.indexOf('ASD') === -1) mecs.push('ASD');
+
+  cont.innerHTML = pdvEdEstado.voos.map(function (v, idx) {
+    var num = String(idx + 1).padStart(2, '0');
+    var mvSel = String(v.mv || '').split('/').map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean);
+    var chipsHtml = mecs.map(function (t) {
+      var on = mvSel.indexOf(t) !== -1;
+      return '<span class="chip' + (on ? ' on' : '') + '" data-mv-chip="' + escapar(t) + '">' + escapar(t) + '</span>';
+    }).join('');
+    var avisos = avisosCruzadosVooPdv(v, pdvEdEstado.dataBr);
+    var avisosHtml = avisos.length
+      ? '<div class="pdved-avisos">' + avisos.map(function (a) {
+          return '<div class="pdved-alerta ' + a.tipo + '">' + escapar(a.texto) + '</div>';
+        }).join('') + '</div>'
+      : '';
+    var modoHs = [v.etd, v.eta, v.atnm].some(function (x) {
+      return String(x || '').trim().toUpperCase() === 'HS';
+    });
+
+    return '<div class="pdved-voo" data-vidx="' + idx + '">' +
+      '<div class="pdved-voo-cab">' +
+        '<span class="pdved-voo-tit">VOO ' + num + '</span>' +
+        '<div class="pdved-voo-acoes">' +
+          '<button type="button" class="pdved-mini-btn' + (modoHs ? ' on' : '') + '" data-vacao="hs" title="Alternar HS (hora seguida)">HS</button>' +
+          (pdvEdEstado.voos.length > 1
+            ? '<button type="button" class="pdved-mini-btn del" data-vacao="del">Remover</button>'
+            : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="dupla">' +
+        '<div class="campo"><label>ANV</label><input type="text" data-vfield="anv" value="' + escapar(v.anv) + '" placeholder="Ex.: 5011"></div>' +
+        '<div class="campo"><label>ÁREA</label><input type="text" data-vfield="area" value="' + escapar(v.area) + '" placeholder="Ex.: SBMN"></div>' +
+      '</div>' +
+      '<div class="campo"><label>MISSÃO</label><input type="text" data-vfield="missao" value="' + escapar(v.missao) + '" placeholder="Ex.: NOI/OVN 2 e 3"></div>' +
+      '<div class="dupla">' +
+        '<div class="campo"><label>1P</label><select data-vfield="p1">' + opcoesPilotoPdvEd(v.p1) + '</select></div>' +
+        '<div class="campo"><label>2P</label><select data-vfield="p2">' + opcoesPilotoPdvEd(v.p2) + '</select></div>' +
+      '</div>' +
+      '<div class="campo"><label>MV (toque para marcar)</label><div class="chips">' + chipsHtml + '</div></div>' +
+      avisosHtml +
+      '<div class="dupla">' +
+        campoHoraPdvHtml('brf', 'BRF', v.brf) +
+        campoHoraPdvHtml('etd', 'ETD', v.etd) +
+      '</div>' +
+      '<div class="dupla">' +
+        campoHoraPdvHtml('eta', 'ETA', v.eta) +
+        '<div class="campo"><label>HV</label><input type="text" data-vfield="hv" value="' + escapar(v.hv) + '" placeholder="1,5"></div>' +
+      '</div>' +
+      '<div class="dupla">' +
+        '<div class="campo"><label>ABAST</label><input type="text" data-vfield="abast" value="' + escapar(v.abast) + '" placeholder="1800KG"></div>' +
+        campoHoraPdvHtml('atnm', 'ATNM', v.atnm) +
+      '</div>' +
+      '<div class="campo"><label>OBS</label><input type="text" data-vfield="obs" value="' + escapar(v.obs) + '" placeholder="-"></div>' +
+    '</div>';
+  }).join('');
+
+  document.getElementById('pdved-obs-dia').value = pdvEdEstado.obsDia || '';
+  document.getElementById('pdved-excluir').hidden = !pdvEdEstado.existente;
+  atualizarStatusBotoesPdvEd();
+  renderAtalhosPdvEd();
+}
+
+function carregarDestinosParaDataPdv(dataBr) {
+  if (!dataBr || pdvDestinosCache[dataBr]) return Promise.resolve();
+  return postar({ acao: 'disponibilidade', inicio: dataBr, termino: dataBr })
+    .then(function (r) {
+      var mapa = {};
+      var todos = (r.pilotos && r.pilotos.indisponiveis ? r.pilotos.indisponiveis : [])
+        .concat(r.mecanicos && r.mecanicos.indisponiveis ? r.mecanicos.indisponiveis : []);
+      todos.forEach(function (item) {
+        mapa[String(item.trigrama || '').toUpperCase()] = item.motivos || [];
+      });
+      pdvDestinosCache[dataBr] = mapa;
+      if (pdvEdEstado.dataBr === dataBr) renderVoosPdvEd();
+    })
+    .catch(function () {});
+}
+
+function carregarDiaPdvEd(dataBr, forcarServidor) {
+  if (!dataBr) return;
+  pdvEdEstado.dataBr = dataBr;
+  msgGestao('pdved-mensagem', '', '');
+  var local = (dadosPdv || []).filter(function (d) { return d.data === dataBr; })[0];
+  var dt = parseBr(dataBr);
+  var hoje = new Date(); hoje.setHours(12, 0, 0, 0);
+  var dentroJanelaCache = dt && dt.getTime() >= hoje.getTime() - 86400000 && dt.getTime() <= hoje.getTime() + 15 * 86400000;
+
+  if (!forcarServidor && (local || dentroJanelaCache)) {
+    if (local) {
+      pdvEdEstado.status = local.status || 'PRÉVIA';
+      pdvEdEstado.voos = local.voos.map(function (v) { return Object.assign({}, v); });
+      pdvEdEstado.obsDia = local.obsDia || '';
+      pdvEdEstado.existente = true;
+    } else {
+      pdvEdEstado.status = 'PRÉVIA';
+      pdvEdEstado.voos = [vooVazioPdv()];
+      pdvEdEstado.obsDia = '';
+      pdvEdEstado.existente = false;
+    }
+    document.getElementById('pdved-carregando').innerHTML = '';
+    document.getElementById('pdved-form').hidden = false;
+    renderVoosPdvEd();
+    carregarDestinosParaDataPdv(dataBr);
+    return;
+  }
+
+  document.getElementById('pdved-form').hidden = true;
+  document.getElementById('pdved-carregando').innerHTML =
+    '<div class="carregando"><div class="spinner"></div>Carregando PDV do dia...</div>';
+  postar({ acao: 'pdvLerDia', data: dataBr })
+    .then(function (r) {
+      if (pdvEdEstado.dataBr !== dataBr) return;
+      pdvEdEstado.status = r.status || 'PRÉVIA';
+      pdvEdEstado.voos = (r.voos && r.voos.length) ? r.voos : [vooVazioPdv()];
+      pdvEdEstado.obsDia = r.obsDia || '';
+      pdvEdEstado.existente = !!r.existente;
+      document.getElementById('pdved-carregando').innerHTML = '';
+      document.getElementById('pdved-form').hidden = false;
+      renderVoosPdvEd();
+      carregarDestinosParaDataPdv(dataBr);
+    })
+    .catch(function (e) {
+      document.getElementById('pdved-carregando').innerHTML = '';
+      document.getElementById('pdved-form').hidden = false;
+      pdvEdEstado.voos = [vooVazioPdv()];
+      pdvEdEstado.existente = false;
+      renderVoosPdvEd();
+      msgGestao('pdved-mensagem', 'erro', e.message);
+    });
+}
+
+function abrirPdvEdicao() {
+  var inp = document.getElementById('pdved-data');
+  if (!inp.value) inp.value = hojeIso();
+  carregarDiaPdvEd(dataIsoParaBr(inp.value), false);
+}
+
+document.getElementById('pdved-data').addEventListener('change', function () {
+  var br = dataIsoParaBr(this.value);
+  if (br) carregarDiaPdvEd(br, false);
+});
+document.getElementById('pdved-atalhos').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button[data-pdv-dia]');
+  if (!b) return;
+  var br = b.getAttribute('data-pdv-dia');
+  document.getElementById('pdved-data').value = dataBrParaIso(br);
+  carregarDiaPdvEd(br, false);
+});
+document.getElementById('pdved-status').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button[data-status]');
+  if (!b) return;
+  pdvEdEstado.status = b.getAttribute('data-status');
+  atualizarStatusBotoesPdvEd();
+});
+document.getElementById('pdved-obs-dia').addEventListener('input', function () {
+  pdvEdEstado.obsDia = this.value;
+});
+document.getElementById('pdved-voos').addEventListener('input', function (ev) {
+  var card = ev.target.closest('.pdved-voo');
+  var campo = ev.target.getAttribute('data-vfield');
+  if (!card || !campo) return;
+  var idx = +card.getAttribute('data-vidx');
+  var v = pdvEdEstado.voos[idx];
+  if (!v) return;
+  v[campo] = ev.target.value;
+  if (campo === 'etd' || campo === 'eta') {
+    var auto = calcularHvAuto(v.etd, v.eta);
+    if (auto) {
+      v.hv = auto;
+      var inpHv = card.querySelector('input[data-vfield="hv"]');
+      if (inpHv) inpHv.value = auto;
+    }
+  }
+});
+document.getElementById('pdved-voos').addEventListener('change', function (ev) {
+  var card = ev.target.closest('.pdved-voo');
+  var campo = ev.target.getAttribute('data-vfield');
+  if (!card || !campo) return;
+  var idx = +card.getAttribute('data-vidx');
+  var v = pdvEdEstado.voos[idx];
+  if (!v) return;
+  v[campo] = ev.target.value;
+  if (campo === 'etd' || campo === 'eta') {
+    var auto = calcularHvAuto(v.etd, v.eta);
+    if (auto) {
+      v.hv = auto;
+      var inpHv = card.querySelector('input[data-vfield="hv"]');
+      if (inpHv) inpHv.value = auto;
+    }
+  }
+  if (campo === 'p1' || campo === 'p2') renderVoosPdvEd();
+});
+document.getElementById('pdved-voos').addEventListener('click', function (ev) {
+  var card = ev.target.closest('.pdved-voo');
+  if (!card) return;
+  var idx = +card.getAttribute('data-vidx');
+  var v = pdvEdEstado.voos[idx];
+  if (!v) return;
+
+  var chip = ev.target.closest('[data-mv-chip]');
+  if (chip) {
+    var tri = chip.getAttribute('data-mv-chip');
+    var lista = String(v.mv || '').split('/').map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean);
+    var pos = lista.indexOf(tri);
+    if (tri === 'ASD') {
+      lista = pos === -1 ? ['ASD'] : [];
+    } else {
+      lista = lista.filter(function (x) { return x !== 'ASD'; });
+      pos = lista.indexOf(tri);
+      if (pos === -1) lista.push(tri); else lista.splice(pos, 1);
+    }
+    v.mv = lista.join('/');
+    renderVoosPdvEd();
+    return;
+  }
+
+  var btnAc = ev.target.closest('button[data-vacao]');
+  if (btnAc) {
+    var ac = btnAc.getAttribute('data-vacao');
+    if (ac === 'del') {
+      pdvEdEstado.voos.splice(idx, 1);
+      if (!pdvEdEstado.voos.length) pdvEdEstado.voos.push(vooVazioPdv());
+      renderVoosPdvEd();
+    } else if (ac === 'hs') {
+      var jaHs = [v.etd, v.eta, v.atnm].some(function (x) {
+        return String(x || '').trim().toUpperCase() === 'HS';
+      });
+      if (jaHs) {
+        if (String(v.etd || '').toUpperCase() === 'HS') v.etd = '';
+        if (String(v.eta || '').toUpperCase() === 'HS') v.eta = '';
+        if (String(v.abast || '').toUpperCase() === 'HS') v.abast = '';
+        if (String(v.atnm || '').toUpperCase() === 'HS') v.atnm = '';
+      } else {
+        v.etd = 'HS';
+        v.eta = 'HS';
+        v.abast = 'HS';
+        v.atnm = 'HS';
+      }
+      renderVoosPdvEd();
+    }
+  }
+});
+document.getElementById('pdved-add').addEventListener('click', function () {
+  var novo = vooVazioPdv();
+  if (pdvEdEstado.voos.length) {
+    var ult = pdvEdEstado.voos[pdvEdEstado.voos.length - 1];
+    novo.anv = ult.anv || '';
+    novo.area = ult.area || 'SBMN';
+  }
+  pdvEdEstado.voos.push(novo);
+  renderVoosPdvEd();
+});
+function enviarPdvServidor(voosEnviar, obsEnviar, btn, textoOrig) {
+  btn.disabled = true;
+  btn.textContent = 'Salvando...';
+  msgGestao('pdved-mensagem', '', '');
+  postar({
+    acao: 'salvarPdv',
+    data: pdvEdEstado.dataBr,
+    status: pdvEdEstado.status,
+    voos: voosEnviar,
+    obsDia: obsEnviar
+  }).then(function (r) {
+    btn.disabled = false;
+    btn.textContent = textoOrig;
+    if (Array.isArray(r.pdv)) {
+      dadosPdv = r.pdv;
+    }
+    pdvEdEstado.existente = voosEnviar.length > 0;
+    pdvEdEstado.voos = (r.voos && r.voos.length) ? r.voos : [vooVazioPdv()];
+    pdvEdEstado.obsDia = r.obsDia || '';
+    renderVoosPdvEd();
+    renderInicio();
+    renderPreviaPdv();
+    msgGestao('pdved-mensagem', 'ok',
+      voosEnviar.length
+        ? 'PDV de ' + pdvEdEstado.dataBr + ' salvo (' + pdvEdEstado.status + ').'
+        : 'PDV de ' + pdvEdEstado.dataBr + ' excluído da planilha.');
+  }).catch(function (e) {
+    btn.disabled = false;
+    btn.textContent = textoOrig;
+    msgGestao('pdved-mensagem', 'erro', e.message);
+  });
+}
+document.getElementById('pdved-salvar').addEventListener('click', function () {
+  var btn = this;
+  var validos = pdvEdEstado.voos.filter(function (v) {
+    return v.anv || v.p1 || v.p2 || v.mv || v.missao || v.etd;
+  });
+  if (!validos.length) {
+    msgGestao('pdved-mensagem', 'erro', 'Preencha ao menos um voo antes de salvar.');
+    return;
+  }
+  enviarPdvServidor(validos, pdvEdEstado.obsDia, btn, 'Salvar PDV do dia');
+});
+document.getElementById('pdved-excluir').addEventListener('click', function () {
+  var btn = this;
+  abrirModal('Excluir PDV do dia',
+    '<p class="linha-conf">Remover todos os voos de <b>' + escapar(pdvEdEstado.dataBr) + '</b> da aba PDV?</p>',
+    [
+      { rotulo: 'Cancelar', classe: 'botao-cancelar', acao: fecharModal },
+      { rotulo: 'Excluir dia', classe: 'botao-confirmar', acao: function () {
+        fecharModal();
+        enviarPdvServidor([], '', btn, 'Excluir todos os voos deste dia');
+      } }
+    ]);
+});
+
 </script>
 <script>
 // Auto-atualizacao: se o servidor tiver versao mais nova, recarrega uma vez.
 (function () {
-  var VERSAO = '7.9.6';
+  var VERSAO = '8.0';
   try {
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.text(); })
